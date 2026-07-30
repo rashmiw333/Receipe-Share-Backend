@@ -4,6 +4,7 @@ const cors = require("cors");
 const {initializeDatabase} = require("./db/db.connect");
 const Product = require("./models/product.model");
 const Category = require("./models/category.model");
+const Order = require("./models/order.model");
 
 app.use(express.json());
 app.use(cors());
@@ -46,7 +47,7 @@ async function readAllProducts() {
   }
 }
 
-// POST call to get all receipe
+// call to get all receipe
 
 app.get("/api/products", async (req, res) => {
   try {
@@ -112,7 +113,6 @@ app.post("/api/categories", async (req, res) => {
   }
 });
 
-//read all categories
 
 // Read all Categories
 async function readAllCategories() {
@@ -169,7 +169,71 @@ app.get("/api/categories/:categoryId", async (req, res) => {
   }
 });
 
+//method for orders
+
+//create order
+async function createOrder(newOrder) {
+  try {
+    const order = new Order(newOrder);
+    const savedOrder = await order.save();
+    return savedOrder;
+  } catch (error) {
+    console.log("Failed to add Order", error);
+  }
+}
+
+//api to create order
+app.post("/api/orders", async (req, res) => {
+  try {
+    console.log(req.body);
+
+    const savedOrder = await createOrder(req.body);
+
+    res.status(201).json({
+       message: "Order placed successfully.",
+       data: savedOrder,
+      });
+
+  } catch (error) {
+    console.log(error);
+
+    res.status(500).json({
+      error: "Failed to add Order.",
+    });
+  }
+});
+
+//read all products
+
+async function readAllOrders() {
+  try {
+    const orders = await Order.find().populate("items.product");
+    return orders;
+  } catch (error) {
+    throw error;
+  }
+}
+
+// call to get all receipe
+
+app.get("/api/orders", async (req, res) => {
+  try {
+    const orders = await readAllOrders();
+
+    if (orders.length !== 0) {
+      res.json({message: "Orders fetched successfully.",
+      data: {orders} });
+    } else {
+      res.status(404).json({error: "Orders not found."});
+    }
+  } catch (error) {
+    res.status(500).json({error: "Error occurred while fetching orders."});
+  }
+});
+
+
 const PORT= 3000;
 app.listen(PORT,()=>{
     console.log(`Server Started on ${PORT}`);
 });
+
